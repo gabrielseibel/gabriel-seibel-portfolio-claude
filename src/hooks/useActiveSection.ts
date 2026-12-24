@@ -2,9 +2,10 @@ import { useEffect, useState } from 'react';
 
 /**
  * Observa as seções da página e retorna o id daquela mais visível no viewport,
- * usado para destacar o item ativo da navbar.
+ * usado para destacar o item ativo da navbar. `ready` muda quando as seções
+ * carregadas depois do Hero entram na página, para que passem a ser observadas.
  */
-export function useActiveSection(sectionIds: string[]) {
+export function useActiveSection(sectionIds: string[], ready: boolean) {
   const [activeId, setActiveId] = useState(sectionIds[0] ?? '');
 
   useEffect(() => {
@@ -32,7 +33,7 @@ export function useActiveSection(sectionIds: string[]) {
 
     elements.forEach((el) => observer.observe(el));
     return () => observer.disconnect();
-  }, [sectionIds]);
+  }, [sectionIds, ready]);
 
   return activeId;
 }

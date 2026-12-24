@@ -6,10 +6,12 @@ import { scrollToSection } from '../lib/scrollToSection';
 
 const headlineWords = profile.headline.split(' ');
 
+// Entrada curta de propósito: o conteúdo principal só conta como visível (LCP)
+// quando a animação do parágrafo termina, então cada atraso aqui pesa.
 const container = {
   hidden: {},
   show: {
-    transition: { staggerChildren: 0.045, delayChildren: 0.15 },
+    transition: { staggerChildren: 0.025, delayChildren: 0.05 },
   },
 };
 
@@ -19,7 +21,7 @@ const wordVariant = {
     opacity: 1,
     y: '0%',
     rotate: 0,
-    transition: { duration: 0.7, ease: [0.16, 1, 0.3, 1] as const },
+    transition: { duration: 0.5, ease: [0.16, 1, 0.3, 1] as const },
   },
 };
 
@@ -87,7 +89,7 @@ export default function Hero() {
         <motion.div
           initial={{ opacity: 0, y: 14 }}
           animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.6, delay: 0.05 }}
+          transition={{ duration: 0.4 }}
           className="mb-6 inline-flex items-center gap-2 rounded-full border border-(--border-soft) bg-(--surface-2)/50 px-4 py-1.5 text-xs font-medium tracking-wide text-(--text-secondary)"
         >
           <Sparkles className="h-3.5 w-3.5 text-violet-400" />
@@ -97,7 +99,7 @@ export default function Hero() {
         <motion.p
           initial={{ opacity: 0, y: 10 }}
           animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.6, delay: 0.1 }}
+          transition={{ duration: 0.4, delay: 0.05 }}
           className="font-display text-lg text-(--text-secondary) sm:text-xl"
         >
           Olá, eu sou <span className="text-(--text-primary)">{profile.name}</span>
@@ -128,7 +130,7 @@ export default function Hero() {
         <motion.p
           initial={{ opacity: 0, y: 14 }}
           animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.6, delay: 0.55 }}
+          transition={{ duration: 0.4, delay: 0.15 }}
           className="mt-6 max-w-xl text-base leading-relaxed text-(--text-secondary) sm:text-lg"
         >
           {profile.roleShort} · {profile.location}. Conecto estratégia, pessoas e operação
@@ -138,7 +140,7 @@ export default function Hero() {
         <motion.div
           initial={{ opacity: 0, y: 14 }}
           animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.6, delay: 0.7 }}
+          transition={{ duration: 0.4, delay: 0.25 }}
           className="mt-10 flex flex-wrap items-center gap-4"
         >
           <button
@@ -164,7 +166,7 @@ export default function Hero() {
         onClick={() => scrollToSection('sobre')}
         initial={{ opacity: 0 }}
         animate={{ opacity: 1 }}
-        transition={{ delay: 1.1, duration: 0.6 }}
+        transition={{ delay: 0.5, duration: 0.4 }}
         className="cursor-interactive absolute bottom-8 left-1/2 flex -translate-x-1/2 flex-col items-center gap-2 text-(--text-tertiary) transition-colors hover:text-(--text-primary)"
         aria-label="Rolar para a seção Sobre"
       >

@@ -1,0 +1,80 @@
+import { expect, test } from '@playwright/test';
+
+const pageErrors: Error[] = [];
+
+test.beforeEach(async ({ page }) => {
+  pageErrors.length = 0;
+  page.on('pageerror', (error) => pageErrors.push(error));
+  // Não depende do Google Fonts: o teste precisa passar também sem internet.
+  await page.route(/fonts\.(googleapis|gstatic)\.com/, (route) => route.abort());
+  await page.goto('/');
+});
+
+test.afterEach(() => {
+  expect(pageErrors).toEqual([]);
+});
+
+test('o conteúdo é montado de imediato, sem tela de espera', async ({ page }) => {
+  // Conta a partir do evento load; a antiga tela de espera levava 2,3 s fixos.
+  await expect(page.getByRole('heading', { level: 1 })).toBeVisible({ timeout: 1500 });
+});
+
+test('o menu leva até a seção escolhida', async ({ page, isMobile }) => {
+  if (isMobile) await page.getByRole('button', { name: 'Abrir menu' }).click();
+  await page.getByRole('banner').getByRole('button', { name: 'Contato', exact: true }).click();
+  await expect(page.locator('#contato')).toBeInViewport();
+});
+
+test('o tema alterna e continua salvo ao recarregar', async ({ page, isMobile }) => {
+  const root = page.locator('html');
+  const before = await root.getAttribute('data-theme');
+  const after = before === 'dark' ? 'light' : 'dark';
+
+  if (isMobile) await page.getByRole('button', { name: 'Abrir menu' }).click();
+  await page.getByRole('button', { name: /Ativar modo/ }).click();
+  await expect(root).toHaveAttribute('data-theme', after);
+
+  await page.reload();
+  await expect(root).toHaveAttribute('data-theme', after);
+});
+
+test('o filtro de projetos esconde e devolve os cards', async ({ page }) => {
+  const projects = page.locator('#projetos');
+  const commercial = projects.locator('button:has(h3)', { hasText: 'Comercial' });
+  const education = projects.locator('button:has(h3)', { hasText: 'Educação' });
+  await expect(education).not.toHaveCount(0);
+
+  await projects.getByRole('button', { name: 'Comercial', exact: true }).click();
+  await expect(education).toHaveCount(0);
+  await expect(commercial).not.toHaveCount(0);
+
+  await projects.getByRole('button', { name: 'Todos', exact: true }).click();
+  await expect(education).not.toHaveCount(0);
+});
+
+test('o modal de projeto abre e fecha com Esc e com o botão', async ({ page }) => {
+  const card = page.locator('#projetos button:has(h3)').first();
+  const title = await card.locator('h3').innerText();
+  const modal = page.getByRole('dialog', { name: title });
+
+  await card.click();
+  await expect(modal).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(modal).toBeHidden();
+
+  await card.click();
+  await modal.getByRole('button', { name: 'Fechar detalhes do projeto' }).click();
+  await expect(modal).toBeHidden();
+});
+
+// Cobre só a validação: o envio ainda é simulado (ver Contact.tsx).
+test('o formulário de contato aponta campos inválidos', async ({ page }) => {
+  await page.getByRole('textbox', { name: 'E-mail' }).fill('invalido');
+  await page.getByRole('button', { name: 'Enviar mensagem' }).click();
+  await expect(page.getByText('Informe seu nome.')).toBeVisible();
+  await expect(page.getByText('Informe um e-mail válido.')).toBeVisible();
+  await expect(page.getByText('Escreva uma mensagem com pelo menos 10 caracteres.')).toBeVisible();
+
+  await page.getByRole('textbox', { name: 'Nome' }).fill('Ana');
+  await expect(page.getByText('Informe seu nome.')).toBeHidden();
+});

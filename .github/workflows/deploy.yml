@@ -3,6 +3,7 @@ name: Deploy para GitHub Pages
 on:
   push:
     branches: [main]
+  pull_request:
   workflow_dispatch:
 
 permissions:
@@ -11,7 +12,8 @@ permissions:
   id-token: write
 
 concurrency:
-  group: pages
+  # Por branch/PR: os testes de um PR não podem cancelar um deploy da main.
+  group: pages-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
@@ -30,19 +32,30 @@ jobs:
       - name: Instalar dependências
         run: npm ci
 
-      - name: Build
-        run: npm run build
+      - name: Lint
+        run: npm run lint
 
+      - name: Instalar navegador dos testes
+        run: npx playwright install --with-deps chromium
+
+      # npm test gera o build e testa esse mesmo dist/, que é o publicado abaixo.
+      - name: Build e testes
+        run: npm test
+
+      # Em pull request, para por aqui: só a main publica.
       - name: Configurar Pages
+        if: github.event_name != 'pull_request'
         uses: actions/configure-pages@v5
 
       - name: Upload do artefato
+        if: github.event_name != 'pull_request'
         uses: actions/upload-pages-artifact@v3
         with:
           path: dist
 
   deploy:
     needs: build
+    if: github.event_name != 'pull_request'
     runs-on: ubuntu-latest
     environment:
       name: github-pages

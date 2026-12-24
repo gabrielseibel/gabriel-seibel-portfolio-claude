@@ -26,27 +26,35 @@ export default function CustomCursor() {
     let targetY = ringY;
     let raf = 0;
 
+    // O anel persegue o ponteiro e o loop para quando o alcança, para não
+    // gastar CPU com o mouse parado.
+    const animate = () => {
+      ringX += (targetX - ringX) * 0.18;
+      ringY += (targetY - ringY) * 0.18;
+      const settled = Math.abs(targetX - ringX) < 0.1 && Math.abs(targetY - ringY) < 0.1;
+      if (settled) {
+        ringX = targetX;
+        ringY = targetY;
+      }
+      if (ringRef.current) {
+        ringRef.current.style.transform = `translate(${ringX}px, ${ringY}px) translate(-50%, -50%)`;
+      }
+      raf = settled ? 0 : requestAnimationFrame(animate);
+    };
+
     const onMove = (e: MouseEvent) => {
       targetX = e.clientX;
       targetY = e.clientY;
       if (dotRef.current) {
         dotRef.current.style.transform = `translate(${targetX}px, ${targetY}px) translate(-50%, -50%)`;
       }
+      if (!raf) raf = requestAnimationFrame(animate);
     };
 
     const onOver = (e: MouseEvent) => {
       const target = e.target as HTMLElement;
       const interactive = target.closest('a, button, [role="button"], input, textarea, select, .cursor-interactive');
       ringRef.current?.classList.toggle('cursor-ring--active', Boolean(interactive));
-    };
-
-    const animate = () => {
-      ringX += (targetX - ringX) * 0.18;
-      ringY += (targetY - ringY) * 0.18;
-      if (ringRef.current) {
-        ringRef.current.style.transform = `translate(${ringX}px, ${ringY}px) translate(-50%, -50%)`;
-      }
-      raf = requestAnimationFrame(animate);
     };
 
     window.addEventListener('mousemove', onMove);

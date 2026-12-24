@@ -3,13 +3,21 @@ import { AnimatePresence, motion } from 'framer-motion';
 import { Menu, X } from 'lucide-react';
 import { navLinks, profile } from '../config/profile';
 import { useActiveSection } from '../hooks/useActiveSection';
+import { scrollToSection } from '../lib/scrollToSection';
 import { useTheme } from '../hooks/useTheme';
 import ThemeToggle from './ThemeToggle';
 
-export default function Navbar() {
+// Fora do componente: uma lista nova a cada render recriaria o observer.
+const sectionIds = navLinks.map((link) => link.id);
+
+interface NavbarProps {
+  sectionsReady: boolean;
+}
+
+export default function Navbar({ sectionsReady }: NavbarProps) {
   const [scrolled, setScrolled] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
-  const activeId = useActiveSection(navLinks.map((l) => l.id));
+  const activeId = useActiveSection(sectionIds, sectionsReady);
   const { theme, toggleTheme } = useTheme();
 
   useEffect(() => {
@@ -28,8 +36,7 @@ export default function Navbar() {
 
   const handleNavClick = (id: string) => {
     setMobileOpen(false);
-    const el = document.getElementById(id);
-    el?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    scrollToSection(id);
   };
 
   return (

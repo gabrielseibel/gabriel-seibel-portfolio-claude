@@ -1,7 +1,8 @@
-import { useRef } from 'react';
+import { useEffect, useRef } from 'react';
 import { motion, useMotionTemplate, useMotionValue } from 'framer-motion';
 import { ArrowDown, ArrowRight, Sparkles } from 'lucide-react';
 import { profile } from '../config/profile';
+import { scrollToSection } from '../lib/scrollToSection';
 
 const headlineWords = profile.headline.split(' ');
 
@@ -28,15 +29,22 @@ export default function Hero() {
   const mouseY = useMotionValue(50);
   const spotlight = useMotionTemplate`radial-gradient(560px circle at ${mouseX}% ${mouseY}%, color-mix(in srgb, var(--color-violet-glow) 16%, transparent), transparent 70%)`;
 
+  // Pausa as animações contínuas (ver .animations-paused) com o Hero fora da tela.
+  useEffect(() => {
+    const section = sectionRef.current;
+    if (!section) return;
+    const observer = new IntersectionObserver(([entry]) => {
+      section.classList.toggle('animations-paused', !entry.isIntersecting);
+    });
+    observer.observe(section);
+    return () => observer.disconnect();
+  }, []);
+
   const handleMouseMove = (e: React.MouseEvent<HTMLElement>) => {
     const rect = sectionRef.current?.getBoundingClientRect();
     if (!rect) return;
     mouseX.set(((e.clientX - rect.left) / rect.width) * 100);
     mouseY.set(((e.clientY - rect.top) / rect.height) * 100);
-  };
-
-  const scrollTo = (id: string) => {
-    document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
   };
 
   return (
@@ -135,7 +143,7 @@ export default function Hero() {
         >
           <button
             type="button"
-            onClick={() => scrollTo('projetos')}
+            onClick={() => scrollToSection('projetos')}
             className="cursor-interactive group inline-flex items-center gap-2 rounded-full bg-(--text-primary) px-6 py-3.5 text-sm font-semibold text-(--bg) transition-transform hover:scale-105"
           >
             Conheça meu trabalho
@@ -143,7 +151,7 @@ export default function Hero() {
           </button>
           <button
             type="button"
-            onClick={() => scrollTo('contato')}
+            onClick={() => scrollToSection('contato')}
             className="cursor-interactive inline-flex items-center gap-2 rounded-full border border-(--border-soft) bg-(--surface)/40 px-6 py-3.5 text-sm font-semibold text-(--text-primary) backdrop-blur transition-colors hover:border-violet-400/50"
           >
             Entre em contato
@@ -153,7 +161,7 @@ export default function Hero() {
 
       <motion.button
         type="button"
-        onClick={() => scrollTo('sobre')}
+        onClick={() => scrollToSection('sobre')}
         initial={{ opacity: 0 }}
         animate={{ opacity: 1 }}
         transition={{ delay: 1.1, duration: 0.6 }}
@@ -161,12 +169,9 @@ export default function Hero() {
         aria-label="Rolar para a seção Sobre"
       >
         <span className="text-[11px] uppercase tracking-[0.25em]">Scroll para explorar</span>
-        <motion.span
-          animate={{ y: [0, 6, 0] }}
-          transition={{ duration: 1.6, repeat: Infinity, ease: 'easeInOut' }}
-        >
+        <span className="animate-nudge">
           <ArrowDown className="h-4 w-4" />
-        </motion.span>
+        </span>
       </motion.button>
     </section>
   );

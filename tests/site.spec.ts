@@ -129,3 +129,36 @@ test('o formulário válido abre o e-mail já preenchido', async ({ page }) => {
   await expect(page.getByRole('status')).toContainText('Se nada abriu');
   await expect(message).not.toHaveValue('');
 });
+
+test('clicar no menu antes de as seções carregarem leva até elas depois', async ({
+  page,
+  isMobile,
+}) => {
+  let release = () => {};
+  const held = new Promise<void>((resolve) => (release = resolve));
+  await page.route('**/assets/Sections-*.js', async (route) => {
+    await held;
+    await route.continue();
+  });
+  await page.reload({ waitUntil: 'commit' });
+
+  if (isMobile) await page.getByRole('button', { name: 'Abrir menu' }).click();
+  const link = page.getByRole('banner').getByRole('button', { name: 'Contato', exact: true });
+  await link.click();
+  await expect(page.locator('#contato')).toHaveCount(0);
+
+  release();
+  await expect(page.locator('#contato')).toBeInViewport({ timeout: 10_000 });
+  // O item ativo do menu acompanha seções que chegaram depois.
+  if (!isMobile) await expect(link).toHaveClass(/(^| )text-\(--text-primary\)/);
+});
+
+test('se as seções não carregam, o Hero continua e há como recarregar', async ({ page }) => {
+  await page.route('**/assets/Sections-*.js', (route) => route.abort());
+  await page.reload();
+  await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+
+  await page.unroute('**/assets/Sections-*.js');
+  await page.getByRole('button', { name: 'Recarregar página' }).click();
+  await expect(page.locator('#sobre')).toBeAttached();
+});

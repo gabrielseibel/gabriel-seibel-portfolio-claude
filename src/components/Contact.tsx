@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import type { FormEvent } from 'react';
 import { motion } from 'framer-motion';
-import { CheckCircle2, Loader2, Mail, Send } from 'lucide-react';
+import { Mail, Send } from 'lucide-react';
 import { profile } from '../config/profile';
 import { GithubIcon, InstagramIcon, LinkedinIcon } from './icons/BrandIcons';
 import Reveal from './Reveal';
@@ -20,7 +20,13 @@ interface FormErrors {
 
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
-type Status = 'idle' | 'submitting' | 'success' | 'error';
+/** Link que abre o app de e-mail do visitante com a mensagem já preenchida. */
+function buildMailto({ name, email, message }: FormState) {
+  const subject = `Contato pelo portfólio: ${name.trim()}`;
+  // mailto exige CRLF nas quebras de linha (RFC 6068).
+  const body = `${message.trim()}\n\n${name.trim()}\n${email.trim()}`.replace(/\r?\n/g, '\r\n');
+  return `mailto:${profile.email}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+}
 
 const socialLinks = [
   { label: 'E-mail', href: profile.social.email, icon: Mail, value: profile.email },
@@ -33,7 +39,7 @@ export default function Contact() {
   const [form, setForm] = useState<FormState>({ name: '', email: '', message: '' });
   const [errors, setErrors] = useState<FormErrors>({});
   const [touched, setTouched] = useState<Record<string, boolean>>({});
-  const [status, setStatus] = useState<Status>('idle');
+  const [emailOpened, setEmailOpened] = useState(false);
 
   const validate = (values: FormState): FormErrors => {
     const next: FormErrors = {};
@@ -52,6 +58,7 @@ export default function Contact() {
   const handleChange = (field: keyof FormState, value: string) => {
     const nextForm = { ...form, [field]: value };
     setForm(nextForm);
+    setEmailOpened(false);
     if (touched[field]) {
       setErrors(validate(nextForm));
     }
@@ -62,7 +69,7 @@ export default function Contact() {
     setErrors(validate(form));
   };
 
-  const handleSubmit = async (e: FormEvent) => {
+  const handleSubmit = (e: FormEvent) => {
     e.preventDefault();
     const validation = validate(form);
     setErrors(validation);
@@ -70,17 +77,10 @@ export default function Contact() {
 
     if (Object.keys(validation).length > 0) return;
 
-    setStatus('submitting');
-
-    // Sem backend conectado ainda: simula o envio para dar feedback visual
-    // imediato. Para integrar de verdade, troque este bloco por uma chamada
-    // a um serviço como Formspree, EmailJS, Resend ou uma função serverless.
-    await new Promise((resolve) => setTimeout(resolve, 1400));
-
-    setStatus('success');
-    setForm({ name: '', email: '', message: '' });
-    setTouched({});
-    setTimeout(() => setStatus('idle'), 4500);
+    // O site não tem como saber se há um app de e-mail nem se a pessoa enviou:
+    // por isso o texto fica no formulário e o aviso não diz "enviada".
+    window.location.href = buildMailto(form);
+    setEmailOpened(true);
   };
 
   const inputClass = (field: keyof FormErrors) =>
@@ -219,38 +219,31 @@ export default function Contact() {
 
               <motion.button
                 type="submit"
-                disabled={status === 'submitting'}
-                whileHover={{ scale: status === 'submitting' ? 1 : 1.02 }}
+                whileHover={{ scale: 1.02 }}
                 whileTap={{ scale: 0.98 }}
                 className="cursor-interactive mt-6 flex w-full items-center justify-center gap-2 rounded-xl bg-(--text-primary) px-6 py-3.5 text-sm font-semibold text-(--bg) transition-opacity disabled:cursor-not-allowed disabled:opacity-70 sm:w-auto"
               >
-                {status === 'submitting' ? (
-                  <>
-                    <Loader2 className="h-4 w-4 animate-spin" /> Enviando...
-                  </>
-                ) : status === 'success' ? (
-                  <>
-                    <CheckCircle2 className="h-4 w-4" /> Mensagem enviada!
-                  </>
-                ) : (
-                  <>
-                    <Send className="h-4 w-4" /> Enviar mensagem
-                  </>
-                )}
+                <Send className="h-4 w-4" /> Escrever e-mail
               </motion.button>
 
-              {status === 'success' && (
-                <motion.p
-                  initial={{ opacity: 0, y: -6 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  className="mt-3 text-xs text-emerald-400"
-                >
-                  Obrigado pelo contato! Vou responder o quanto antes.
-                </motion.p>
-              )}
+              <div role="status">
+                {emailOpened && (
+                  <motion.p
+                    initial={{ opacity: 0, y: -6 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    className="mt-3 text-xs leading-relaxed text-(--text-secondary)"
+                  >
+                    Seu app de e-mail deve abrir com a mensagem pronta: falta só enviar por lá. Se
+                    nada abriu, escreva para{' '}
+                    <a href={profile.social.email} className="underline underline-offset-2">
+                      {profile.email}
+                    </a>
+                    .
+                  </motion.p>
+                )}
+              </div>
               <p className="mt-4 text-[11px] leading-relaxed text-(--text-tertiary)">
-                Este formulário simula o envio localmente. Para receber as mensagens de verdade,
-                conecte-o a um serviço como Formspree, EmailJS ou uma função serverless.
+                O botão abre seu app de e-mail com a mensagem preenchida para você revisar e enviar.
               </p>
             </form>
           </Reveal>

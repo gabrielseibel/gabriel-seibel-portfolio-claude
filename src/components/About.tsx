@@ -1,6 +1,6 @@
 import { motion } from 'framer-motion';
 import { GraduationCap, Languages, MapPin, Sparkle } from 'lucide-react';
-import avatarPhoto from '../assets/gabriel-seibel.jpg';
+import avatarPhoto from '../assets/gabriel-seibel.webp';
 import { education, languages, profile, stats } from '../config/profile';
 import CountUp from './CountUp';
 import Reveal from './Reveal';

@@ -25,3 +25,7 @@ dist-ssr
 
 # Ferramentas locais de design/auditoria (não fazem parte do site)
 .impeccable/
+
+# Playwright
+test-results
+playwright-report

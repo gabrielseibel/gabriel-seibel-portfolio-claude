@@ -6,10 +6,13 @@ import { useActiveSection } from '../hooks/useActiveSection';
 import { useTheme } from '../hooks/useTheme';
 import ThemeToggle from './ThemeToggle';
 
+// Fora do componente: uma lista nova a cada render recriaria o observer.
+const sectionIds = navLinks.map((link) => link.id);
+
 export default function Navbar() {
   const [scrolled, setScrolled] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
-  const activeId = useActiveSection(navLinks.map((l) => l.id));
+  const activeId = useActiveSection(sectionIds);
   const { theme, toggleTheme } = useTheme();
 
   useEffect(() => {

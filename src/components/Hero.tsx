@@ -1,4 +1,4 @@
-import { useRef } from 'react';
+import { useEffect, useRef } from 'react';
 import { motion, useMotionTemplate, useMotionValue } from 'framer-motion';
 import { ArrowDown, ArrowRight, Sparkles } from 'lucide-react';
 import { profile } from '../config/profile';
@@ -27,6 +27,17 @@ export default function Hero() {
   const mouseX = useMotionValue(50);
   const mouseY = useMotionValue(50);
   const spotlight = useMotionTemplate`radial-gradient(560px circle at ${mouseX}% ${mouseY}%, color-mix(in srgb, var(--color-violet-glow) 16%, transparent), transparent 70%)`;
+
+  // Pausa as animações contínuas (ver .animations-paused) com o Hero fora da tela.
+  useEffect(() => {
+    const section = sectionRef.current;
+    if (!section) return;
+    const observer = new IntersectionObserver(([entry]) => {
+      section.classList.toggle('animations-paused', !entry.isIntersecting);
+    });
+    observer.observe(section);
+    return () => observer.disconnect();
+  }, []);
 
   const handleMouseMove = (e: React.MouseEvent<HTMLElement>) => {
     const rect = sectionRef.current?.getBoundingClientRect();
@@ -161,12 +172,9 @@ export default function Hero() {
         aria-label="Rolar para a seção Sobre"
       >
         <span className="text-[11px] uppercase tracking-[0.25em]">Scroll para explorar</span>
-        <motion.span
-          animate={{ y: [0, 6, 0] }}
-          transition={{ duration: 1.6, repeat: Infinity, ease: 'easeInOut' }}
-        >
+        <span className="animate-nudge">
           <ArrowDown className="h-4 w-4" />
-        </motion.span>
+        </span>
       </motion.button>
     </section>
   );

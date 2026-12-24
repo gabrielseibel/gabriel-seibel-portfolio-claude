@@ -162,3 +162,18 @@ test('se as seções não carregam, o Hero continua e há como recarregar', asyn
   await page.getByRole('button', { name: 'Recarregar página' }).click();
   await expect(page.locator('#sobre')).toBeAttached();
 });
+
+test('a imagem de compartilhamento existe em PNG e no tamanho declarado', async ({ page }) => {
+  const meta = (property: string) =>
+    page.locator(`meta[property="${property}"]`).getAttribute('content');
+  const file = new URL((await meta('og:image'))!).pathname.split('/').pop();
+
+  const response = await page.request.get(`/${file}`);
+  expect(response.headers()['content-type']).toBe('image/png');
+  const body = await response.body();
+  // Largura e altura ficam nos bytes 16 a 23 de todo PNG.
+  expect(body.readUInt32BE(16)).toBe(Number(await meta('og:image:width')));
+  expect(body.readUInt32BE(20)).toBe(Number(await meta('og:image:height')));
+  // Acima de uns 300 KB, alguns apps de mensagem podem ignorar a prévia.
+  expect(body.length).toBeLessThan(300_000);
+});

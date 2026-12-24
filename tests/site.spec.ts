@@ -92,14 +92,40 @@ test('o modal de projeto abre e fecha com Esc e com o botão', async ({ page }) 
   await expect(modal).toBeHidden();
 });
 
-// Cobre só a validação: o envio ainda é simulado (ver Contact.tsx).
 test('o formulário de contato aponta campos inválidos', async ({ page }) => {
   await page.getByRole('textbox', { name: 'E-mail' }).fill('invalido');
-  await page.getByRole('button', { name: 'Enviar mensagem' }).click();
+  await page.getByRole('button', { name: 'Escrever e-mail' }).click();
   await expect(page.getByText('Informe seu nome.')).toBeVisible();
+  await expect(page.getByRole('status')).toBeEmpty();
   await expect(page.getByText('Informe um e-mail válido.')).toBeVisible();
   await expect(page.getByText('Escreva uma mensagem com pelo menos 10 caracteres.')).toBeVisible();
 
   await page.getByRole('textbox', { name: 'Nome' }).fill('Ana');
   await expect(page.getByText('Informe seu nome.')).toBeHidden();
+});
+
+test('o formulário válido abre o e-mail já preenchido', async ({ page }) => {
+  const cdp = await page.context().newCDPSession(page);
+  await cdp.send('Page.enable');
+  const opened: string[] = [];
+  cdp.on('Page.frameRequestedNavigation', ({ url }) => opened.push(url));
+
+  const message = page.getByRole('textbox', { name: 'Mensagem' });
+  await page.getByRole('textbox', { name: 'Nome' }).fill('Ana & João');
+  await page.getByRole('textbox', { name: 'E-mail' }).fill('ana@exemplo.com');
+  await message.fill('Olá, Gabriel!\nPodemos conversar? 100% remoto.');
+  await page.getByRole('button', { name: 'Escrever e-mail' }).click();
+
+  await expect.poll(() => opened.length).toBe(1);
+  const url = new URL(opened[0]);
+  expect(url.protocol).toBe('mailto:');
+  expect(url.pathname).toBe('gabriel.seibel@hotmail.com');
+  expect(url.searchParams.get('subject')).toBe('Contato pelo portfólio: Ana & João');
+  expect(url.searchParams.get('body')).toBe(
+    'Olá, Gabriel!\r\nPodemos conversar? 100% remoto.\r\n\r\nAna & João\r\nana@exemplo.com',
+  );
+
+  // O texto não se perde caso o visitante não tenha app de e-mail.
+  await expect(page.getByRole('status')).toContainText('Se nada abriu');
+  await expect(message).not.toHaveValue('');
 });

@@ -1,6 +1,7 @@
 import { motion } from 'framer-motion';
 import { ArrowUpRight } from 'lucide-react';
 import type { Project } from '../config/profile';
+import { projectSrcSet } from '../config/projectImages';
 
 interface ProjectCardProps {
   project: Project;
@@ -22,6 +23,9 @@ export default function ProjectCard({ project, onOpen }: ProjectCardProps) {
       <div className={`relative h-48 w-full overflow-hidden ${project.image ? 'bg-black' : `bg-gradient-to-br ${project.gradient}`}`}>
         {project.image ? (
           <img
+            // sizes antes de src: senão alguns navegadores baixam a original também.
+            sizes="(min-width: 1024px) 350px, (min-width: 640px) calc(50vw - 42px), calc(100vw - 40px)"
+            srcSet={projectSrcSet(project.image)}
             src={project.image}
             alt={`${project.illustrativeImage ? 'Imagem ilustrativa' : 'Captura de tela'} de ${project.title}`}
             loading="lazy"

@@ -5,8 +5,6 @@ const pageErrors: Error[] = [];
 test.beforeEach(async ({ page }) => {
   pageErrors.length = 0;
   page.on('pageerror', (error) => pageErrors.push(error));
-  // Não depende do Google Fonts: o teste precisa passar também sem internet.
-  await page.route(/fonts\.(googleapis|gstatic)\.com/, (route) => route.abort());
   await page.goto('/');
 });
 
@@ -17,6 +15,33 @@ test.afterEach(() => {
 test('o conteúdo é montado de imediato, sem tela de espera', async ({ page }) => {
   // Conta a partir do evento load; a antiga tela de espera levava 2,3 s fixos.
   await expect(page.getByRole('heading', { level: 1 })).toBeVisible({ timeout: 1500 });
+});
+
+test('fontes e imagens vêm do próprio site e carregam', async ({ page, baseURL }) => {
+  const external: string[] = [];
+  page.on('request', (request) => {
+    const url = request.url();
+    if (!url.startsWith(baseURL!) && !url.startsWith('data:')) external.push(url);
+  });
+  await page.reload();
+
+  const fonts = await page.evaluate(async () => {
+    const loaded = await Promise.all([
+      document.fonts.load('400 16px Inter'),
+      document.fonts.load('600 16px "Space Grotesk"'),
+    ]);
+    return loaded.map((faces) => faces.length);
+  });
+  expect(fonts).toEqual([1, 1]);
+
+  const images = page.locator('#sobre img, #projetos img');
+  for (const image of await images.all()) {
+    await image.scrollIntoViewIfNeeded();
+    await expect
+      .poll(() => image.evaluate((img: HTMLImageElement) => img.naturalWidth))
+      .toBeGreaterThan(0);
+  }
+  expect(external).toEqual([]);
 });
 
 test('o menu leva até a seção escolhida', async ({ page, isMobile }) => {

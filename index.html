@@ -17,12 +17,11 @@
     <!-- Content-Security-Policy: linha de base para um site estático sem
          backend. script-src fica travado em 'self' (sem inline/eval);
          style-src precisa de 'unsafe-inline' porque a UI é animada via
-         atributo style (Framer Motion) e carrega a folha de estilo do
-         Google Fonts. Se um formulário real (Formspree, EmailJS etc.) for
-         conectado depois, adicione o domínio dele a connect-src. -->
+         atributo style (Framer Motion). Se um formulário real (Formspree,
+         EmailJS etc.) for conectado depois, adicione o domínio dele a connect-src. -->
     <meta
       http-equiv="Content-Security-Policy"
-      content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self'; base-uri 'self'; form-action 'self'; object-src 'none'; upgrade-insecure-requests"
+      content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src 'self'; base-uri 'self'; form-action 'self'; object-src 'none'; upgrade-insecure-requests"
     />
 
     <!-- Open Graph -->
@@ -51,12 +50,6 @@
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <link rel="apple-touch-icon" href="/favicon.svg" />
     <link rel="manifest" href="/site.webmanifest" />
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link
-      href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600&display=swap"
-      rel="stylesheet"
-    />
     <script type="application/ld+json">
       {
         "@context": "https://schema.org",
